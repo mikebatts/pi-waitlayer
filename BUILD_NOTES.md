@@ -40,3 +40,67 @@ The extension API was pinned to ground truth, not the brief's memory:
 - **`/wait` mid-run.** The report reflects settled spans only; the in-flight span isn't counted. Fine for a settled-state view, but could be added.
 - **In-flight span on `/wait export`.** Same as above.
 - Consider a `registerEntryRenderer` styling pass (theme `fg`) once real screenshots reveal whether plain text reads well against Pi themes. Kept plain for now for theme-safety.
+
+# Build notes — session 2
+
+## The two flagged nits, fixed
+
+- **Day rollover.** Extracted a `TodayBucket` (`src/today.ts`): a clock-injected
+  holder for today's completed wait ms that re-buckets on read whenever the local
+  calendar day changes, and re-derives from the ledger whenever a span completes.
+  A session left running past local midnight now drops "today" back to the new
+  day's total instead of leaking yesterday's waits. Covered by `test/today.test.ts`
+  with a fake clock crossing 23:59:30 → 00:00:30.
+- **`/wait` mid-run.** Added `WaitTracker.peek()` — a non-mutating snapshot of the
+  open span. `/wait` now folds the in-flight wait into the session totals and shows
+  an `in progress · Xs` row. Covered by a peek non-mutation test and a render test.
+
+## Validated live (tmux + real Pi)
+
+Real model calls *were* possible: `OPENROUTER_API_KEY` is present, so the extension
+ran against **Pi 0.80.7 + OpenRouter (`moonshotai/kimi-k2.6`)** in an interactive
+TUI driven through tmux (`tmux new-session` / `send-keys` / `capture-pane`). Trimmed
+captures are in `docs/captures/`. Observed directly:
+
+- Footer stays silent below 2s, then appears and updates ~1Hz; glyph animates
+  `◔ ◑ ◕ ●`; `today` climbs with the in-flight elapsed.
+- On settle the line clears; no flicker across the run.
+- `/wait` renders the report as a session entry (real numbers).
+- `/wait` **run mid-generation** showed the `in progress · 6s` row live while the
+  footer simultaneously read `◑ waiting 8s · today 2m` — the feature works end to end.
+
+The live run surfaced a genuine rendering bug not visible in unit fixtures: a
+`provider/model` id wider than the 16-col label abutted its value
+(`moonshotai/kimi-k2.61m 55s`). Fixed `row()` to pad to at least `label+1`, with a
+regression test. This is exactly the class of defect a live pass is for.
+
+## README, package, gitignore
+
+- README rewritten to final: real tmux captures for the footer and `/wait`
+  (settled + in-flight note), an 8-line FAQ (no phone-home / data location / why),
+  a TS-source install note (Pi loads `.ts` via jiti — no build step), register
+  matched to Pi's own README (terse, no emoji).
+- `package.json`: `repository`/`homepage`/`bugs`, `files` whitelist, keywords.
+  `npm pack --dry-run` ships only `src/`, `README.md`, `LICENSE` (9 files, 11.5 kB).
+- `.gitignore` ignores `*.tgz`/`.DS_Store`; `docs/captures/` is intentionally tracked.
+
+## Final gate
+
+- `npm test` — **37 passed** (was 30; +7 across today-rollover, peek, in-flight
+  render, and the long-model-id gap).
+- `npx tsc --noEmit` — clean.
+- Fresh real-Pi print-mode smoke, ledger line produced this session:
+  ```
+  {"v":1,"ts":1784176841199,"session":"eea0bd401c6d","event":"wait","ms":914,"kind":"think","model":"moonshotai/kimi-k2.6"}
+  ```
+  Exactly the seven allowed keys, opaque session hash, correct model id, no content.
+
+## Left for the human (Mike)
+
+- Refresh the README capture numbers with real-day usage once you've run it for a
+  day (structure and labels stand; only the figures change).
+- Optional: PNG screenshots of the footer/report against your terminal theme, if
+  you want images alongside the terminal-native text captures.
+- Create the GitHub repo and push. **Not done here by design** — no remote was
+  created, added, or pushed to. `repository` in `package.json` points at
+  `https://github.com/mikebatts/pi-waitlayer` for when you do.
