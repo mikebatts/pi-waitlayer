@@ -1,6 +1,11 @@
 node_modules/
 *.log
+*.tgz
+.DS_Store
+
 # local ledger / exports, in case anyone points PI_WAITLAYER_DIR here
 waitlayer/
 ledger.jsonl
 export-*.json
+
+# docs/captures/ is intentionally tracked (live TUI captures)

@@ -1,72 +1,76 @@
 # pi-waitlayer
 
-A local-only attention ledger for the [Pi](https://pi.dev) coding agent. It answers one question: **what do my agent's waits actually cost me?** — measured in wall-clock seconds, split into thinking vs. tool time, kept entirely on your machine.
+A local-only attention ledger for the [Pi](https://github.com/earendil-works/pi) coding agent. It answers one question: what do your agent's waits actually cost you? Time is measured in wall-clock milliseconds, split into thinking vs. tool time, and kept entirely on your machine.
 
 ## Install
 
-Copy the source into Pi's extensions directory:
+pi-waitlayer ships as TypeScript source. Pi loads `.ts` extensions directly via jiti, so there is no build step.
+
+Load it for a single run:
+
+```sh
+pi -e ./src/index.ts
+```
+
+Or install it for every session:
 
 ```sh
 mkdir -p ~/.pi/agent/extensions/waitlayer
 cp src/*.ts ~/.pi/agent/extensions/waitlayer/
 ```
 
-…or load it ad hoc for a single run:
-
-```sh
-pi -e ./src/index.ts
-```
-
-It has **no runtime dependencies** — only Node built-ins (`fs`, `path`, `os`, `crypto`). The `@earendil-works/*` packages in `devDependencies` are types and a test-time copy of Pi; nothing is imported at runtime except type-only declarations, which erase to nothing.
+It has no runtime dependencies — only Node built-ins (`fs`, `path`, `os`, `crypto`). The `@earendil-works/*` packages are dev-only: type declarations and a test-time copy of Pi. Nothing is imported at runtime except type-only declarations, which erase to nothing.
 
 ## The footer
 
-While the agent is busy for more than two seconds, one quiet status line appears in the footer and updates about once a second:
+Once the agent has been busy for more than two seconds, one status line appears in the footer and updates about once a second; its glyph animates as it waits.
+
+Live capture (Pi 0.80.7, real model call):
 
 ```
-◔ waiting 12s · today 14m
+◑ waiting 4s · today 5s
+● waiting 6s · today 7s
+◕ waiting 9s · today 10s
 ```
 
-No popups, no notification spam. It clears when the agent settles, with a small hysteresis so brief think↔tool transitions don't make it flicker.
-
-<!-- TODO: real footer screenshot -->
+It clears when the agent settles, with a short hysteresis so brief think↔tool transitions don't make it flicker. In non-TUI modes (`print`, `rpc`, `json`) it stays silent.
 
 ## The `/wait` report
 
-Run `/wait` to render a report as a session entry (it does **not** enter the model's context):
+Run `/wait` to render a report as a session entry — it does not enter the model's context.
+
+Live capture:
 
 ```
 WaitLayer — attention ledger
 
 This session
-  total wait      2m 14s  (18% of wall-clock)
-  longest wait    47s
-  think / tool    1m 30s / 44s
-  waits           6
+  total wait      3s  (25% of wall-clock)
+  longest wait    3s
+  think / tool    3s / 0s
+  waits           1
 
 Today
-  total wait      14m 2s
-  think / tool    9m / 5m 2s
+  total wait      1m 58s
+  think / tool    1m 58s / 0s
 
 All time
-  total wait      3h 12m
-  think / tool    2h 1m / 1h 11m
+  total wait      1m 58s
+  think / tool    1m 58s / 0s
 
 By model (top 3)
-  claude-opus-4    2h 40m
-  claude-sonnet-4  28m
-  gpt-5            4m
+  moonshotai/kimi-k2.6 1m 58s
 ```
 
-`/wait export` writes the same numbers as JSON to `~/.pi/waitlayer/export-<date>.json` and tells you the path.
+Run it mid-task and the session section gains an `in progress · Xs` row for the wait still in flight. `/wait export` writes the same numbers as JSON to `~/.pi/waitlayer/export-<date>.json`.
 
-<!-- TODO: real /wait screenshot -->
+These figures are from a short validation session; the raw tmux captures are in [`docs/captures/`](docs/captures/).
 
 ## Privacy
 
-**Zero network. Zero telemetry. Everything stays on the machine.** Read the source — it's small.
+No network. No telemetry. Privacy here is structural, not a promise.
 
-Privacy here is structural, not a promise. The ledger at `~/.pi/waitlayer/ledger.jsonl` is append-only JSONL, and every line has exactly these keys and nothing else:
+The ledger at `~/.pi/waitlayer/ledger.jsonl` is append-only JSONL, and every line has exactly these keys and nothing else:
 
 ```jsonc
 {
@@ -80,13 +84,19 @@ Privacy here is structural, not a promise. The ledger at `~/.pi/waitlayer/ledger
 }
 ```
 
-There is no field that can carry a prompt, a file path, code, or tool arguments — the event constructor can only produce the keys above. This is enforced by a test that serializes events and rejects any content-bearing field name: [`test/ledger-schema.test.ts`](test/ledger-schema.test.ts). The session key is a one-way hash; nothing about your files or conversation is recoverable from the ledger.
+No field can carry a prompt, a path, code, or tool arguments — the event constructor can only produce the keys above. A test serializes events and rejects any content-bearing field name: [`test/ledger-schema.test.ts`](test/ledger-schema.test.ts). The session key is a one-way hash; nothing about your files or conversation is recoverable from the ledger. The directory is configurable with `PI_WAITLAYER_DIR`.
 
-The directory is configurable with `PI_WAITLAYER_DIR` (used by the tests).
+## FAQ
+
+**Does it phone home?** No. There is no network code at all. Grep the source for `fetch`, `http`, or a socket and you will find nothing; the only imports are Node built-ins for the local filesystem.
+
+**Where is my data?** On your machine, at `~/.pi/waitlayer/ledger.jsonl` (override with `PI_WAITLAYER_DIR`). Delete the file and the history is gone. Nothing is written anywhere else.
+
+**Why does this exist?** It is a WaitLayer in miniature — measure attention by timing alone, never by inspecting content. WaitLayer instruments where a person's focus goes; pi-waitlayer instruments where their waiting goes.
 
 ## Lineage
 
-Built by the author of WaitLayer, in the same spirit: measure attention with timing only, never by looking at content. WaitLayer instruments where a human's focus goes; pi-waitlayer instruments where a human's *waiting* goes — the flip side of the same idea. Both refuse to inspect what you're actually working on. More on the approach: [mikebatts.net/how-i-build](https://mikebatts.net/how-i-build).
+Built by the author of WaitLayer, in the same spirit: timing-only measurement that refuses to look at what you are working on. More on the approach: [mikebatts.net/how-i-build](https://mikebatts.net/how-i-build).
 
 ## License
 

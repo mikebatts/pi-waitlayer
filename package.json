@@ -4,13 +4,30 @@
   "description": "Local-only attention ledger for the Pi coding agent. Measures what your agent's waits actually cost you. Zero network, zero telemetry.",
   "type": "module",
   "license": "MIT",
+  "author": "mikebatts",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/mikebatts/pi-waitlayer"
+  },
+  "homepage": "https://github.com/mikebatts/pi-waitlayer#readme",
+  "bugs": {
+    "url": "https://github.com/mikebatts/pi-waitlayer/issues"
+  },
   "keywords": [
     "pi",
-    "pi.dev",
+    "pi-coding-agent",
+    "earendil",
     "coding-agent",
     "extension",
     "attention",
-    "local-first"
+    "ledger",
+    "local-first",
+    "privacy"
+  ],
+  "files": [
+    "src",
+    "README.md",
+    "LICENSE"
   ],
   "scripts": {
     "test": "vitest run",
