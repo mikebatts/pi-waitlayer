@@ -1,0 +1,27 @@
+Live capture — Pi 0.80.7 TUI, real OpenRouter call (moonshotai/kimi-k2.6).
+tmux capture-pane, bottom status region, trimmed to the relevant lines.
+The footer appears once the agent has been busy for >2s, updates ~1Hz, and
+its glyph animates ◔ ◑ ◕ ●. Frames below are ~2s apart from one busy span:
+
+  ~/.openclaw/workspace/pi-waitlayer (main)
+  0.0%/262k (auto)                          moonshotai/kimi-k2.6 • medium
+  ◑ waiting 4s · today 5s
+
+  ~/.openclaw/workspace/pi-waitlayer (main)
+  0.0%/262k (auto)                          moonshotai/kimi-k2.6 • medium
+  ● waiting 6s · today 7s
+
+  ~/.openclaw/workspace/pi-waitlayer (main)
+  0.0%/262k (auto)                          moonshotai/kimi-k2.6 • medium
+  ◕ waiting 9s · today 10s
+
+  ~/.openclaw/workspace/pi-waitlayer (main)
+  0.0%/262k (auto)                          moonshotai/kimi-k2.6 • medium
+  ● waiting 14s · today 15s
+
+When the agent settles, the line clears (a short hysteresis absorbs brief
+think↔tool transitions so it never flickers):
+
+  ~/.openclaw/workspace/pi-waitlayer (main)
+  ↑2.5k ↓1.8k $0.008 1.7%/262k (auto)       moonshotai/kimi-k2.6 • medium
+  (footer line gone)

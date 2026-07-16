@@ -1,0 +1,22 @@
+Live capture — Pi 0.80.7 TUI, real OpenRouter call (moonshotai/kimi-k2.6).
+Output of the `/wait` command, rendered as a session entry (it does not enter
+the model's context). Numbers are from this capture session, not fabricated.
+
+WaitLayer — attention ledger
+
+This session
+  total wait      3s  (25% of wall-clock)
+  longest wait    3s
+  think / tool    3s / 0s
+  waits           1
+
+Today
+  total wait      1m 58s
+  think / tool    1m 58s / 0s
+
+All time
+  total wait      1m 58s
+  think / tool    1m 58s / 0s
+
+By model (top 3)
+  moonshotai/kimi-k2.6 1m 58s

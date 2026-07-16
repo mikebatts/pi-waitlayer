@@ -114,7 +114,9 @@ export interface ReportData {
 const LABEL_WIDTH = 16;
 
 function row(label: string, value: string): string {
-  return "  " + label.padEnd(LABEL_WIDTH) + value;
+  // Pad to the column, but always keep at least one space before the value so a
+  // label wider than the column (e.g. a long "provider/model" id) never abuts it.
+  return "  " + label.padEnd(Math.max(LABEL_WIDTH, label.length + 1)) + value;
 }
 
 function splitLine(t: Totals): string {

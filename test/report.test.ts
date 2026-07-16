@@ -119,6 +119,16 @@ describe("rendering", () => {
     expect(out).toContain("· 12s");
   });
 
+  it("keeps a gap between a long model id and its value", () => {
+    const long = {
+      ...data,
+      models: [{ model: "moonshotai/kimi-k2.6", totalMs: 115_000 }],
+    };
+    const out = renderReport(long);
+    expect(out).toMatch(/moonshotai\/kimi-k2\.6 +1m 55s/); // never "k2.61m 55s"
+    expect(out).not.toContain("k2.61m");
+  });
+
   it("buildExport carries the structured numbers and a timestamp", () => {
     const at = new Date(Date.UTC(2026, 6, 16, 10, 30, 0));
     const exp = buildExport(data, at) as Record<string, unknown>;

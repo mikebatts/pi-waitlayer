@@ -1,0 +1,24 @@
+Live capture — Pi 0.80.7 TUI, real OpenRouter call (moonshotai/kimi-k2.6).
+`/wait` run *while the agent is still thinking*. The session section counts the
+open, not-yet-settled wait and annotates it as "in progress · Xs". The footer
+was simultaneously showing "◑ waiting 8s · today 2m" during this capture.
+
+WaitLayer — attention ledger
+
+This session
+  total wait      6s  (100% of wall-clock)
+  in progress     · 6s
+  longest wait    6s
+  think / tool    6s / 0s
+  waits           1
+
+Today
+  total wait      1m 58s
+  think / tool    1m 58s / 0s
+
+All time
+  total wait      1m 58s
+  think / tool    1m 58s / 0s
+
+By model (top 3)
+  moonshotai/kimi-k2.6 1m 58s
