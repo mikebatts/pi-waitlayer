@@ -1,0 +1,6 @@
+node_modules/
+*.log
+# local ledger / exports, in case anyone points PI_WAITLAYER_DIR here
+waitlayer/
+ledger.jsonl
+export-*.json

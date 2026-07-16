@@ -1,0 +1,34 @@
+{
+  "name": "pi-waitlayer",
+  "version": "0.1.0",
+  "description": "Local-only attention ledger for the Pi coding agent. Measures what your agent's waits actually cost you. Zero network, zero telemetry.",
+  "type": "module",
+  "license": "MIT",
+  "keywords": [
+    "pi",
+    "pi.dev",
+    "coding-agent",
+    "extension",
+    "attention",
+    "local-first"
+  ],
+  "scripts": {
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit"
+  },
+  "pi": {
+    "extensions": [
+      "./src/index.ts"
+    ]
+  },
+  "devDependencies": {
+    "@earendil-works/pi-agent-core": "0.80.7",
+    "@earendil-works/pi-ai": "0.80.7",
+    "@earendil-works/pi-coding-agent": "0.80.7",
+    "@earendil-works/pi-tui": "0.80.7",
+    "@types/node": "^22.20.1",
+    "typebox": "1.1.38",
+    "typescript": "^5.9.3",
+    "vitest": "^3.2.7"
+  }
+}
