@@ -34,6 +34,7 @@ import {
   type ReportData,
 } from "./report.ts";
 import { FooterController } from "./footer.ts";
+import { TodayBucket } from "./today.ts";
 import { WaitTracker, type WaitSpan } from "./waits.ts";
 
 const REPORT_ENTRY = "waitlayer_report";
@@ -45,11 +46,16 @@ export default function waitlayer(pi: ExtensionAPI): void {
   // Per-session in-memory state.
   let sessionSpans: WaitSpan[] = [];
   let sessionStartedAt = now();
-  let todayCompletedMs = 0;
+
+  // Today's completed wait total, re-bucketed across local midnight so a session
+  // running past midnight doesn't leak yesterday's waits into today.
+  const today = new TodayBucket(now, (atMs) =>
+    totalsOf(eventsToday(readEvents(), new Date(atMs))).totalMs,
+  );
 
   const footer = new FooterController({
     now,
-    todayBaseMs: () => todayCompletedMs,
+    todayBaseMs: () => today.base(),
     setStatus: (text) => footerStatus(text),
   });
 
@@ -129,7 +135,9 @@ export default function waitlayer(pi: ExtensionAPI): void {
     const session = resolveSession(ctx);
     appendEvents(spanToEvents(span, { session, model }));
     sessionSpans.push(span);
-    todayCompletedMs += span.totalMs;
+    // Re-derive today's total from the ledger we just appended to; this also
+    // re-buckets if the span (and this tick) landed after local midnight.
+    today.refresh();
   }
 
   // ---- lifecycle wiring -----------------------------------------------------
@@ -139,7 +147,7 @@ export default function waitlayer(pi: ExtensionAPI): void {
     guard((_e, ctx) => {
       sessionSpans = [];
       sessionStartedAt = now();
-      todayCompletedMs = totalsOf(eventsToday(readEvents(), new Date())).totalMs;
+      today.refresh();
       startFooter(ctx);
     }),
   );
@@ -209,7 +217,7 @@ export default function waitlayer(pi: ExtensionAPI): void {
   function collectReport(): ReportData {
     const events = readEvents();
     return {
-      session: sessionStats(sessionSpans, Math.max(0, now() - sessionStartedAt)),
+      session: sessionStats(sessionSpans, Math.max(0, now() - sessionStartedAt), tracker.peek()),
       today: totalsOf(eventsToday(events, new Date())),
       allTime: totalsOf(events),
       models: perModel(events),

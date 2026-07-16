@@ -87,6 +87,23 @@ describe("WaitTracker", () => {
     expect(w.close()).toMatchObject({ startTs: 0, totalMs: 100 });
   });
 
+  it("peek() snapshots the in-flight span without mutating it", () => {
+    const k = clock();
+    const w = new WaitTracker(k.now);
+    expect(w.peek()).toBeNull(); // idle
+    w.startBusy(); // t=0
+    k.set(200);
+    w.startTool("a");
+    k.set(700);
+    // mid-run: 200ms think + 500ms tool so far, tool still open
+    expect(w.peek()).toMatchObject({ thinkMs: 200, toolMs: 500, totalMs: 700 });
+    // peeking must not disturb accrual — advancing and closing yields the full span
+    k.set(900);
+    w.endTool("a");
+    k.set(1000);
+    expect(w.close()).toMatchObject({ thinkMs: 300, toolMs: 700, totalMs: 1000 });
+  });
+
   it("ignores an end for an unknown tool id", () => {
     const k = clock();
     const w = new WaitTracker(k.now);

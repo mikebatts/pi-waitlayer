@@ -13,7 +13,7 @@ export interface Totals {
 }
 
 export interface SessionStats extends Totals {
-  /** Number of busy spans (distinct waits). */
+  /** Number of busy spans (distinct waits), including any in-flight one. */
   count: number;
   /** Longest single busy span, in ms. */
   longestMs: number;
@@ -21,6 +21,8 @@ export interface SessionStats extends Totals {
   wallClockMs: number;
   /** Wait time as a percentage of wall-clock (0 when wall-clock is 0). */
   sharePct: number;
+  /** Duration of the currently-open wait, in ms; 0 when idle. */
+  inProgressMs: number;
 }
 
 /** Start of the local calendar day containing `d`, as epoch ms. */
@@ -44,19 +46,33 @@ export function eventsToday(events: LedgerEvent[], now: Date): LedgerEvent[] {
   return events.filter((e) => e.ts >= start && e.ts < end);
 }
 
-export function sessionStats(spans: WaitSpan[], wallClockMs: number): SessionStats {
+/**
+ * Aggregate settled spans, plus an optional in-flight span, into session stats.
+ * The in-flight span is counted like any other wait (it contributes to totals,
+ * count, and longest) and is also surfaced separately as `inProgressMs` so the
+ * report can annotate it.
+ */
+export function sessionStats(
+  spans: WaitSpan[],
+  wallClockMs: number,
+  inProgress?: WaitSpan | null,
+): SessionStats {
   let totalMs = 0;
   let thinkMs = 0;
   let toolMs = 0;
   let longestMs = 0;
-  for (const s of spans) {
+  let count = 0;
+  const all = inProgress ? [...spans, inProgress] : spans;
+  for (const s of all) {
     totalMs += s.totalMs;
     thinkMs += s.thinkMs;
     toolMs += s.toolMs;
     if (s.totalMs > longestMs) longestMs = s.totalMs;
+    count++;
   }
   const sharePct = wallClockMs > 0 ? (totalMs / wallClockMs) * 100 : 0;
-  return { totalMs, thinkMs, toolMs, count: spans.length, longestMs, wallClockMs, sharePct };
+  const inProgressMs = inProgress ? inProgress.totalMs : 0;
+  return { totalMs, thinkMs, toolMs, count, longestMs, wallClockMs, sharePct, inProgressMs };
 }
 
 export function perModel(events: LedgerEvent[]): { model: string; totalMs: number }[] {
@@ -114,6 +130,9 @@ export function renderReport(data: ReportData): string {
 
   lines.push("This session");
   lines.push(row("total wait", `${fmtLong(session.totalMs)}  (${session.sharePct.toFixed(0)}% of wall-clock)`));
+  if (session.inProgressMs > 0) {
+    lines.push(row("in progress", `· ${fmtLong(session.inProgressMs)}`));
+  }
   lines.push(row("longest wait", fmtLong(session.longestMs)));
   lines.push(row("think / tool", splitLine(session)));
   lines.push(row("waits", String(session.count)));

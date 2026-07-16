@@ -56,12 +56,19 @@ describe("session stats", () => {
       { startTs: 2000, endTs: 5000, thinkMs: 1000, toolMs: 2000, totalMs: 3000 },
     ];
     const s = sessionStats(spans, 8000);
-    expect(s).toMatchObject({ totalMs: 4000, thinkMs: 1700, toolMs: 2300, count: 2, longestMs: 3000 });
+    expect(s).toMatchObject({ totalMs: 4000, thinkMs: 1700, toolMs: 2300, count: 2, longestMs: 3000, inProgressMs: 0 });
     expect(s.sharePct).toBeCloseTo(50, 5);
   });
 
   it("reports 0% share when wall-clock is zero", () => {
     expect(sessionStats([], 0).sharePct).toBe(0);
+  });
+
+  it("folds an in-flight span into totals, count and longest", () => {
+    const settled: WaitSpan[] = [{ startTs: 0, endTs: 1000, thinkMs: 700, toolMs: 300, totalMs: 1000 }];
+    const inFlight: WaitSpan = { startTs: 2000, endTs: 6000, thinkMs: 3000, toolMs: 1000, totalMs: 4000 };
+    const s = sessionStats(settled, 8000, inFlight);
+    expect(s).toMatchObject({ totalMs: 5000, thinkMs: 3700, toolMs: 1300, count: 2, longestMs: 4000, inProgressMs: 4000 });
   });
 });
 
@@ -82,7 +89,7 @@ describe("today bucketing", () => {
 
 describe("rendering", () => {
   const data = {
-    session: { totalMs: 134_000, thinkMs: 90_000, toolMs: 44_000, count: 6, longestMs: 47_000, wallClockMs: 744_000, sharePct: 18 },
+    session: { totalMs: 134_000, thinkMs: 90_000, toolMs: 44_000, count: 6, longestMs: 47_000, wallClockMs: 744_000, sharePct: 18, inProgressMs: 0 },
     today: { totalMs: 842_000, thinkMs: 540_000, toolMs: 302_000 },
     allTime: { totalMs: 11_520_000, thinkMs: 7_260_000, toolMs: 4_260_000 },
     models: [
@@ -102,6 +109,14 @@ describe("rendering", () => {
     expect(out).toContain("By model (top 3)");
     expect(out).toContain("claude-opus-4");
     expect(out).not.toContain("extra"); // trimmed to top 3
+  });
+
+  it("omits the in-progress row when idle and shows it mid-run", () => {
+    expect(renderReport(data)).not.toContain("in progress");
+    const live = { ...data, session: { ...data.session, inProgressMs: 12_000 } };
+    const out = renderReport(live);
+    expect(out).toContain("in progress");
+    expect(out).toContain("· 12s");
   });
 
   it("buildExport carries the structured numbers and a timestamp", () => {

@@ -74,6 +74,24 @@ export class WaitTracker {
   }
 
   /**
+   * A non-mutating snapshot of the currently-open span as if it closed now, or
+   * `null` when idle. Used by `/wait` mid-run to show the in-flight wait without
+   * disturbing the accrued state (no `flush`, no boundary move).
+   */
+  peek(): WaitSpan | null {
+    if (this.busyStart === null) return null;
+    const t = this.now();
+    const dur = t - this.lastBoundary;
+    let thinkMs = this.thinkMs;
+    let toolMs = this.toolMs;
+    if (dur > 0) {
+      if (this.openTools.size > 0) toolMs += dur;
+      else thinkMs += dur;
+    }
+    return { startTs: this.busyStart, endTs: t, thinkMs, toolMs, totalMs: thinkMs + toolMs };
+  }
+
+  /**
    * Close the busy span and return the completed record, or `null` if no span
    * was open. Any still-open tools are treated as ending now (their time counts
    * as tool time), which is exactly the desired behaviour for an abort or a
